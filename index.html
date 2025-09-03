@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loja | Acesso Seguro a Temas e PIX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-top">
+            <div class="container">
+                <div class="header-content">
+                    <div class="logo">
+                        <i class="fas fa-cloud-download-alt"></i>
+                        <div class="logo-text">
+                            <h1>Tudo para WordPress</h1>
+                        </div>
+                    </div>
+                    
+                    
+                    
+                    
+                </div>
+            </div>
+        </div>
+        
+        <nav class="main-nav">
+            <div class="container">
+                <ul class="nav-menu">
+                    <li><a href="#" class="active">Loja</a></li>
+                    <li><a href="#">Elementor Pro</a></li>
+                    <li><a href="#">Categorias</a></li>
+                    <li><a href="#">MOD</a></li>
+                    <li><a href="#">Atualizações automáticas</a></li>
+                    <li><a href="#">Ofertas da semana</a></li>
+                    <li><a href="#">Serviços</a></li>
+                    <li><a href="#">Blog</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-banner">
+            <div class="container">
+                <h1>Loja</h1>
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>Início</span>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Loja</span>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            
+            
+            <!-- Botão Voltar à Loja -->
+            <div class="back-to-shop" style="display: none;">
+                <button onclick="backToShop()" class="back-btn">
+                    <i class="fas fa-arrow-left"></i>
+                    Voltar à Loja
+                </button>
+            </div>
+            
+            <div class="content-wrapper">
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="categories-section">
+                        <h3>Categorias</h3>
+                        <div class="search-categories">
+                            <input type="text" placeholder="Search">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <ul class="categories-list">
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="elementor">
+                                <label for="elementor" class="category-label">Elementor Pro</label>
+                                <span class="category-count">24</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="view-all">
+                                <label for="view-all" class="category-label">View all</label>
+                                <span class="category-count">156</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="addons">
+                                <label for="addons" class="category-label">Addons para Elementor</label>
+                                <span class="category-count">18</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="crocoblock">
+                                <label for="crocoblock" class="category-label">Crocoblock</label>
+                                <span class="category-count">12</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="cms">
+                                <label for="cms" class="category-label">Modelos CMS</label>
+                                <span class="category-count">8</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="plugins">
+                                <label for="plugins" class="category-label">Plugins</label>
+                                <span class="category-count">32</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="servicos">
+                                <label for="servicos" class="category-label">Serviços</label>
+                                <span class="category-count">15</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="temas">
+                                <label for="temas" class="category-label">Temas</label>
+                                <span class="category-count">28</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="templates">
+                                <label for="templates" class="category-label">Templates</label>
+                                <span class="category-count">45</span>
+                            </li>
+                            <li>
+                                <input type="checkbox" class="category-checkbox" id="woocommerce">
+                                <label for="woocommerce" class="category-label">Woocommerce</label>
+                                <span class="category-count">22</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="price-filter">
+                        <h3>Filtrar por preço</h3>
+                        <div class="price-range">
+                            <label class="price-range-label">Faixa de preço: R$ 0 - R$ 500</label>
+                            <input type="range" min="0" max="500" value="250" class="price-slider" id="price-range">
+                            <div class="price-values">
+                                <span>R$ 0</span>
+                                <span>R$ 125</span>
+                                <span>R$ 250</span>
+                                <span>R$ 375</span>
+                                <span>R$ 500</span>
+                            </div>
+                            <div class="current-price-display">
+                                <strong>Preço atual: R$ <span id="current-price">250</span></strong>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="comments-section">
+                        <h3>Comentários</h3>
+                        <ul class="comments-list">
+                            <li>
+                                <i class="fas fa-comment"></i>
+                                <span>Sara Smith em Saiba o que Espaço Invisível e Como utilizar de forma Estratégica: Tipos e Benefícios</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-comment"></i>
+                                <span>Ilian Junior em Sites de clientes</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-comment"></i>
+                                <span>Rafael Ricardi em Sites de clientes</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-comment"></i>
+                                <span>Jesus Gerson em Tecnologias Disruptivas: Como Funcionam, Impactos e 20 Exemplos</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-comment"></i>
+                                <span>Guilherme Garcia em CMD (Prompt de Comando): O que é e Guia Completo e Prático</span>
+                            </li>
+                        </ul>
+                    </div>
+                </aside>
+                
+                <!-- Main Products Area -->
+                <section class="products-area">
+                    <div class="products-header">
+                        <div class="search-products">
+                            <input type="text" placeholder="Pesquisar nesta categoria...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        
+                        <div class="sort-filter">
+                            <span class="filter-label">Mais vendidos</span>
+                            <i class="fas fa-rocket"></i>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        
+                        <div class="pagination">
+                            <span>Páginas 1/22</span>
+                            <div class="pagination-controls">
+                                <button class="prev-page"><i class="fas fa-chevron-left"></i></button>
+                                <button class="next-page"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="products-grid" id="productsGrid">
+                        <!-- Products will be loaded here via JavaScript -->
+                    </div>
+                    
+                    <div class="pagination-bottom">
+                        <div class="page-numbers">
+                            <span class="current">1</span>
+                            <span>2</span>
+                            <span>3</span>
+                            <span>4</span>
+                            <span>...</span>
+                            <span>20</span>
+                            <span>21</span>
+                            <span>22</span>
+                        </div>
+                        <button class="next-page">Próximo ></button>
+                    </div>
+                </section>
+            </div>
+            
+            <!-- Área de Produto Dinâmico -->
+            <div class="product-content" style="display: none;">
+                <!-- Conteúdo do produto será carregado aqui dinamicamente -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-left">
+                    <div class="footer-logo">
+                        <i class="fas fa-cloud-download-alt"></i>
+                        <div class="logo-text">
+                            <h2>MOD</h2>
+                            <span>mercado online digital</span>
+                        </div>
+                    </div>
+                    <p>Nosso conteúdo é 100% legal. Todo o código dos temas e plugins são licenciados sob a Licença GPL. Você é livre para utilizá-los em quantos domínios quiser. Não somos parceiros e nem afiliados de nenhum desenvolvedor presente em nosso site.</p>
+                    <div class="stats">
+                        <span class="products-count">349 Produtos</span>
+                        <span class="separator">|</span>
+                        <span class="members-count">53929 Membros</span>
+                    </div>
+                    <div class="social-media">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-center">
+                    <h3>Páginas importantes</h3>
+                    <ul>
+                        <li><a href="#">Super Pack Elementor Pro</a></li>
+                        <li><a href="#">Ofertas da semana</a></li>
+                        <li><a href="#">Sites Criados pela nossa Guild</a></li>
+                        <li><a href="#">Download Grátis</a></li>
+                        <li><a href="#">Sobre Nós</a></li>
+                        <li><a href="#">Blog</a></li>
+                        <li><a href="#">Política de privacidade</a></li>
+                        <li><a href="#">Suporte</a></li>
+                        <li><a href="#">FAQ</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-right">
+                    <h3>Comentários recentes</h3>
+                    <ul>
+                        <li>
+                            <span class="author">Sara Smith em</span>
+                            <span class="comment">Saiba o que Espaço Invisível e Como utilizar de forma Estratégica: Tipos e Benefícios</span>
+                        </li>
+                        <li>
+                            <span class="author">Ilian Junior em</span>
+                            <span class="comment">Sites de clientes</span>
+                        </li>
+                        <li>
+                            <span class="author">Rafael Ricardi em</span>
+                            <span class="comment">Sites de clientes</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="trust-badge">
+            <i class="fas fa-check-circle"></i>
+            <span>Site Confiável</span>
+            <small>Certificado: Trustindex</small>
+        </div>
+    </footer>
+
+    <!-- WhatsApp Float Button -->
+    <div class="whatsapp-float">
+        <div class="whatsapp-tooltip">Precisa de ajuda?</div>
+        <a href="#" class="whatsapp-button">
+            <i class="fab fa-whatsapp"></i>
+        </a>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
