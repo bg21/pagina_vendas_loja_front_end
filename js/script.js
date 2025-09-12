@@ -1,16 +1,244 @@
+// Debug: Verificar se o script está sendo carregado
+console.log('🚀 Script.js carregado com sucesso!');
+
+// Limpar cache do localStorage se necessário
+function clearOldCache() {
+    const cacheVersion = 'v1.0.1';
+    const storedVersion = localStorage.getItem('cacheVersion');
+    
+    if (storedVersion !== cacheVersion) {
+        console.log('🔄 Limpando cache antigo...');
+        localStorage.clear();
+        sessionStorage.clear();
+        localStorage.setItem('cacheVersion', cacheVersion);
+        console.log('✅ Cache limpo com sucesso!');
+    }
+}
+
+// Executar limpeza de cache
+clearOldCache();
+
+// Função para gerar slug automaticamente
+function generateSlug(name) {
+    return name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remove acentos
+        .replace(/[^a-z0-9\s-]/g, '') // Remove caracteres especiais
+        .replace(/\s+/g, '-') // Substitui espaços por hífens
+        .replace(/-+/g, '-') // Remove hífens duplicados
+        .trim('-'); // Remove hífens do início e fim
+}
+
+// Verificar se há parâmetro produto na URL
+function checkProductParameter() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const productId = urlParams.get('produto');
+    
+    if (productId) {
+        // Esconder a loja principal e mostrar a página de produto
+        const mainContent = document.querySelector('.content-wrapper');
+        const productContent = document.getElementById('productContent');
+        
+        if (mainContent && productContent) {
+            mainContent.style.display = 'none';
+            productContent.style.display = 'block';
+            
+            // Carregar dados do produto
+            loadProductData(productId);
+        }
+    }
+}
+
+// Verificar se há slug de produto na URL
+function checkProductSlug() {
+    // Primeiro, verificar se há parâmetro slug na URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const slug = urlParams.get('slug');
+    
+    if (slug) {
+        console.log('Verificando slug via parâmetro:', slug);
+        const product = products.find(p => p.slug === slug);
+        
+        if (product) {
+            console.log('Produto encontrado pelo slug:', product.name);
+            loadProductDynamically(product);
+            return true;
+        }
+    }
+    
+    // Se não houver parâmetro, verificar o pathname
+    const pathname = window.location.pathname;
+    const pathSlug = pathname.split('/').pop(); // Último segmento da URL
+    
+    console.log('Verificando slug via pathname:', pathSlug);
+    
+    // Se não for a página principal, procurar produto pelo slug
+    if (pathSlug && pathSlug !== 'loja' && pathSlug !== 'index.html') {
+        const product = products.find(p => p.slug === pathSlug);
+        
+        if (product) {
+            console.log('Produto encontrado pelo slug:', product.name);
+            loadProductDynamically(product);
+            return true;
+        }
+    }
+    
+    return false;
+}
+
+// Carregar dados do produto específico
+function loadProductData(productId) {
+    // Encontrar o produto nos dados
+    const product = products.find(p => p.id == productId);
+    
+    if (product) {
+        // Atualizar título da página
+        document.title = `${product.name} | Loja`;
+        
+        // Atualizar breadcrumb
+        const breadcrumbProduct = document.getElementById('breadcrumbProduct');
+        if (breadcrumbProduct) {
+            breadcrumbProduct.textContent = product.name;
+        }
+        
+        // Atualizar título do produto
+        const productTitle = document.getElementById('productTitle');
+        if (productTitle) {
+            productTitle.textContent = product.name;
+        }
+        
+        // Atualizar preços
+        const currentPrice = document.querySelector('.product-info-area__current-price');
+        const originalPrice = document.querySelector('.product-info-area__original-price');
+        
+        if (currentPrice) {
+            currentPrice.textContent = `R$${product.currentPrice.toFixed(2).replace('.', ',')}`;
+        }
+        
+        if (originalPrice && product.originalPrice) {
+            originalPrice.textContent = `R$${product.originalPrice.toFixed(2).replace('.', ',')}`;
+        } else if (originalPrice) {
+            originalPrice.style.display = 'none';
+        }
+        
+        // Atualizar informações meta
+        updateProductMeta(product);
+        
+        // Inicializar funcionalidades da página de produto
+        initializeProductPage();
+    }
+}
+
+// Atualizar informações meta do produto
+function updateProductMeta(product) {
+    // Atualizar vendas
+    const salesElement = document.querySelector('.product-meta-info__item:first-child span');
+    if (salesElement) {
+        salesElement.textContent = `${product.sales} Vendas`;
+    }
+    
+    // Atualizar avaliação
+    const ratingElement = document.querySelector('.product-meta-info__item:nth-child(2) span');
+    if (ratingElement) {
+        ratingElement.textContent = `${product.rating}/5 com base em ${Math.floor(product.sales * 0.1)} avaliações`;
+    }
+    
+    // Atualizar categorias
+    const categoriesElement = document.querySelector('.product-meta-info__item:nth-child(7)');
+    if (categoriesElement) {
+        categoriesElement.innerHTML = `<strong>Categorias:</strong> ${product.categories.join(', ')}`;
+    }
+}
+
+// Inicializar funcionalidades da página de produto
+function initializeProductPage() {
+    // Sistema de abas
+    const tabButtons = document.querySelectorAll('.product-tabs__button');
+    const tabContents = document.querySelectorAll('.product-tabs__content');
+    
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const tabName = button.getAttribute('data-tab');
+            switchTab(tabName, tabButtons, tabContents);
+        });
+    });
+    
+    // Serviços adicionais
+    const serviceOptions = document.querySelectorAll('.product-info-area__service-option input[type="checkbox"]');
+    serviceOptions.forEach(checkbox => {
+        checkbox.addEventListener('change', updateTotalPrice);
+    });
+    
+    // Botão adicionar ao carrinho
+    const addToCartBtn = document.querySelector('.add-to-cart-btn');
+    if (addToCartBtn) {
+        addToCartBtn.addEventListener('click', handleAddToCart);
+    }
+}
+
+// Função para trocar abas
+function switchTab(tabName, tabButtons, tabContents) {
+    // Remover classe ativa de todas as abas
+    tabButtons.forEach(btn => btn.classList.remove('active'));
+    tabContents.forEach(content => content.classList.remove('active'));
+    
+    // Adicionar classe ativa na aba selecionada
+    const activeButton = document.querySelector(`[data-tab="${tabName}"]`);
+    const activeContent = document.getElementById(tabName);
+    
+    if (activeButton) activeButton.classList.add('product-tabs__button--active');
+    if (activeContent) activeContent.classList.add('product-tabs__content--active');
+}
+
+// Atualizar preço total
+function updateTotalPrice() {
+    const basePrice = 29.90; // Preço base do produto
+    const serviceOptions = document.querySelectorAll('.product-info-area__service-option input[type="checkbox"]:checked');
+    let servicesPrice = 0;
+    
+    serviceOptions.forEach(checkbox => {
+        servicesPrice += parseFloat(checkbox.value);
+    });
+    
+    const totalPrice = basePrice + servicesPrice;
+    const totalPriceElement = document.querySelector('.total-price');
+    
+    if (totalPriceElement) {
+        totalPriceElement.textContent = `R$${totalPrice.toFixed(2).replace('.', ',')}`;
+    }
+}
+
+// Adicionar ao carrinho
+function handleAddToCart() {
+    const productName = document.getElementById('productTitle').textContent;
+    const totalPrice = document.querySelector('.total-price').textContent;
+    
+    // Simular adição ao carrinho
+    alert(`Produto "${productName}" adicionado ao carrinho por ${totalPrice}`);
+    
+    // Atualizar contador do carrinho
+    const cartBadge = document.querySelector('.cart .badge');
+    if (cartBadge) {
+        const currentCount = parseInt(cartBadge.textContent) || 0;
+        cartBadge.textContent = currentCount + 1;
+    }
+}
+
 // Dados dos produtos (simulando um banco de dados)
 const products = [
     {
         id: 1,
-        name: "Elementor Pro",
-        categories: ["Addons para Elementor", "Crocoblock", "Elementor Pro", "Page Builder", "Plugins"],
+        slug: "elementor-pro-3-8",
+        name: "Elementor Pro 3.8",
+        categories: ["Page Builder", "Elementor", "Plugins", "Design"],
         rating: 4.97,
         sales: 15141,
         currentPrice: 79.80,
         originalPrice: 133.00,
-        description: "Recursos Personalizados para Mais Engajamento e Conversão",
+        description: "O Page Builder Mais Avançado do WordPress - Versão 3.8",
         image: "elementor",
-        detailedDescription: "O Elementor Pro é o plugin de criação de páginas mais avançado e intuitivo do WordPress. Com ele, você pode criar sites profissionais sem conhecimento de código, usando apenas o mouse. Inclui mais de 100 widgets profissionais, temas completos, formulários avançados, popups, animações e muito mais. Ideal para desenvolvedores, designers e empreendedores que querem criar sites de alta qualidade rapidamente.",
+        detailedDescription: "O Elementor Pro 3.8 é a versão mais recente do plugin de criação de páginas mais avançado e intuitivo do WordPress. Com ele, você pode criar sites profissionais sem conhecimento de código, usando apenas o mouse. Inclui mais de 100 widgets profissionais, temas completos, formulários avançados, popups, animações e muito mais. Ideal para desenvolvedores, designers e empreendedores que querem criar sites de alta qualidade rapidamente.",
         features: [
             "100+ Widgets Profissionais",
             "Temas Completos",
@@ -19,251 +247,24 @@ const products = [
             "Animações CSS3",
             "Responsivo Total",
             "Suporte Premium 24/7",
-            "Atualizações Vitalícias"
+            "Atualizações Vitalícias",
+            "Novos Recursos da v3.8",
+            "Performance Otimizada"
         ],
-        relatedProducts: [2, 5, 11]
+        relatedProducts: [2, 3]
     },
     {
         id: 2,
-        name: "Pacote Yoast",
-        categories: ["Performance", "Plugins", "SEO", "Todos os itens", "WP Rocket", "Yoast SEO"],
-        rating: 4.85,
-        sales: 5038,
-        currentPrice: 75.99,
-        originalPrice: null,
-        description: "Yoast Premium 25.8 + Pacote WP Rocket Pro v3.19.4",
-        image: "yoast",
-        detailedDescription: "O Pacote Yoast é a combinação perfeita de SEO e Performance para seu WordPress. Inclui o Yoast SEO Premium para otimização completa de mecanismos de busca e o WP Rocket Pro para máxima velocidade. Com análises em tempo real, sugestões inteligentes, cache avançado e otimização automática, seu site ficará otimizado para Google e super rápido para os usuários.",
-        features: [
-            "Yoast SEO Premium Completo",
-            "WP Rocket Pro Performance",
-            "Análise de Palavras-chave",
-            "Otimização de Conteúdo",
-            "Cache Avançado",
-            "Lazy Loading",
-            "Minificação CSS/JS",
-            "Suporte Premium 24/7"
-        ],
-        relatedProducts: [1, 7, 12]
-    },
-    {
-        id: 3,
-        name: "Super Pack Woocommerce Plugins Premium",
-        categories: ["Checkout", "CodeCanyon", "Dropshipping", "Plugins", "Plugins Wocoomerce", "Todos os itens", "Woocommerce"],
-        rating: 4.83,
-        sales: 2550,
-        currentPrice: 49.99,
-        originalPrice: 80.00,
-        description: "Pack completo de plugins para WooCommerce",
-        image: "woocommerce",
-        detailedDescription: "O Super Pack WooCommerce é a solução completa para transformar seu WordPress em uma loja online profissional. Inclui todos os plugins essenciais para e-commerce: checkout avançado, dropshipping, gestão de estoque, relatórios de vendas, cupons inteligentes, frete calculado e muito mais. Ideal para empreendedores que querem uma loja completa e funcional.",
-        features: [
-            "Checkout Avançado",
-            "Sistema de Dropshipping",
-            "Gestão de Estoque",
-            "Relatórios de Vendas",
-            "Cupons Inteligentes",
-            "Frete Calculado",
-            "Múltiplas Moedas",
-            "Integração com Marketplaces"
-        ],
-        relatedProducts: [1, 5, 9]
-    },
-    {
-        id: 4,
-        name: "All in One WP Migration",
-        categories: ["Migração e Backup", "Plugins", "Todos os itens"],
-        rating: 5.00,
-        sales: 2249,
-        currentPrice: 44.99,
-        originalPrice: 65.00,
-        description: "v2.75 Unlimited Extension + todos os addons",
-        image: "migration",
-        detailedDescription: "O All in One WP Migration é a ferramenta mais simples e eficiente para migrar, fazer backup e restaurar sites WordPress. Com ele, você pode mover seu site entre servidores, fazer backups completos e restaurar em minutos. Inclui migração ilimitada, backup automático, restauração seletiva e suporte para todos os tipos de hospedagem.",
-        features: [
-            "Migração Ilimitada",
-            "Backup Automático",
-            "Restauração Seletiva",
-            "Suporte Multi-hospedagem",
-            "Migração de Arquivos",
-            "Migração de Banco",
-            "Interface Simples",
-            "Suporte Premium"
-        ],
-        relatedProducts: [7, 10, 11]
-    },
-    {
-        id: 5,
-        name: "Astra Pro",
-        categories: ["Criativo", "Elementor", "Multiuso", "Temas", "Todos os itens", "Todos os temas"],
-        rating: 5.00,
-        sales: 1395,
-        currentPrice: 49.99,
-        originalPrice: 70.00,
-        description: "BrainStorm WordPress Theme – (Pack Completo)",
-        image: "astra",
-        detailedDescription: "O Astra Pro é um dos temas mais rápidos e flexíveis do WordPress, perfeito para qualquer tipo de site. Com ele, você pode criar sites profissionais, blogs, portfólios e lojas online com facilidade. Inclui mais de 100 templates prontos, customização avançada, integração com Elementor, WooCommerce e outros plugins populares.",
-        features: [
-            "100+ Templates Prontos",
-            "Customização Avançada",
-            "Integração Elementor",
-            "Integração WooCommerce",
-            "Performance Otimizada",
-            "Responsivo Total",
-            "Suporte Premium",
-            "Atualizações Vitalícias"
-        ],
-        relatedProducts: [1, 3, 9]
-    },
-    {
-        id: 6,
-        name: "Super Pack - Education",
-        categories: ["Educação / E-learning", "LearnDash", "Plugins", "Temas", "Todos os itens"],
-        rating: 4.83,
-        sales: 1356,
-        currentPrice: 54.99,
-        originalPrice: 80.00,
-        description: "Tudo para curso online",
-        image: "education",
-        detailedDescription: "O Super Pack Education é a solução completa para criar e gerenciar cursos online profissionais. Inclui o LearnDash LMS, temas educacionais, plugins de gamificação, sistema de certificados e muito mais. Com ele, você pode criar uma plataforma de ensino completa com aulas, testes, certificados e sistema de pagamentos integrado.",
-        features: [
-            "LearnDash LMS Completo",
-            "Temas Educacionais",
-            "Sistema de Gamificação",
-            "Certificados Automáticos",
-            "Sistema de Pagamentos",
-            "Relatórios de Progresso",
-            "Integração com Elementor",
-            "Suporte Premium"
-        ],
-        relatedProducts: [1, 5, 9]
-    },
-    {
-        id: 7,
-        name: "WP Rocket Pro",
-        categories: ["Performance", "Plugins", "Todos os itens", "WP Rocket"],
-        rating: 5.00,
-        sales: 1130,
-        currentPrice: 44.99,
-        originalPrice: 60.00,
-        description: "Amplia a Performance e as Conversões em Seu Site - v3.19.4",
-        image: "wp-rocket",
-        detailedDescription: "O WP Rocket Pro é o plugin de cache mais eficiente e fácil de usar do WordPress. Com ele, você pode aumentar significativamente a velocidade do seu site com apenas alguns cliques. Inclui cache de páginas, minificação de CSS/JS, lazy loading de imagens, CDN, otimização de banco de dados e muito mais. Resultados visíveis em minutos.",
-        features: [
-            "Cache de Páginas",
-            "Minificação CSS/JS",
-            "Lazy Loading de Imagens",
-            "CDN Integration",
-            "Otimização de Banco",
-            "Cache de Objetos",
-            "Preload de Links",
-            "Suporte Técnico 24/7"
-        ],
-        relatedProducts: [2, 8, 10]
-    },
-    {
-        id: 8,
-        name: "WP Smush",
-        categories: ["Performance", "Plugins", "Smush pro", "Todos os itens", "WPMUDEV"],
-        rating: 4.95,
-        sales: 1039,
-        currentPrice: 44.99,
-        originalPrice: 62.00,
-        description: "Otimização de Imagens Ilimitadas. Otimizador Premiado - v3.21.0",
-        image: "smush",
-        detailedDescription: "O WP Smush é a solução mais eficiente para otimização de imagens no WordPress. Com ele, você pode reduzir o tamanho das suas imagens sem perder qualidade, melhorando significativamente a velocidade do seu site. Inclui compressão inteligente, lazy loading, WebP conversion, backup automático e otimização em lote.",
-        features: [
-            "Compressão Inteligente",
-            "Lazy Loading",
-            "WebP Conversion",
-            "Backup Automático",
-            "Otimização em Lote",
-            "CDN Integration",
-            "Relatórios de Economia",
-            "Suporte Premium"
-        ],
-        relatedProducts: [4, 7, 10]
-    },
-    {
-        id: 9,
-        name: "Envato Elements",
-        categories: ["Tecnologia", "Templates", "Todos os itens"],
-        rating: 4.67,
-        sales: 1021,
-        currentPrice: 44.99,
-        originalPrice: 70.00,
-        description: "Mais de 5.000 Modelos de Sites Prontos | Qualidade e Praticidade",
-        image: "envato",
-        detailedDescription: "O Envato Elements é a maior biblioteca de recursos digitais para criadores. Com mais de 5.000 templates de sites, milhares de imagens, vídeos, fontes e gráficos, você tem tudo que precisa para criar projetos profissionais. Inclui acesso ilimitado a todos os recursos, downloads ilimitados e atualizações constantes.",
-        features: [
-            "5.000+ Templates de Sites",
-            "Milhares de Imagens",
-            "Biblioteca de Vídeos",
-            "Fontes e Gráficos",
-            "Downloads Ilimitados",
-            "Atualizações Constantes",
-            "Licenças Comerciais",
-            "Suporte Premium"
-        ],
-        relatedProducts: [1, 5, 6]
-    },
-    {
-        id: 10,
-        name: "Wordfence Premium",
-        categories: ["Plugins", "Segurança", "SEO", "Todos os itens"],
-        rating: 5.00,
-        sales: 1020,
-        currentPrice: 44.99,
-        originalPrice: 60.00,
-        description: "v8.1.0 - Proteção completa para WordPress",
-        image: "wordfence",
-        detailedDescription: "O Wordfence Premium é o plugin de segurança mais completo e eficaz para WordPress. Com ele, você pode proteger seu site contra hackers, malware, ataques de força bruta e muito mais. Inclui firewall WAF, scanner de malware, login security, two-factor authentication, rate limiting e monitoramento em tempo real.",
-        features: [
-            "Firewall WAF",
-            "Scanner de Malware",
-            "Login Security",
-            "Two-Factor Authentication",
-            "Rate Limiting",
-            "Monitoramento Tempo Real",
-            "Relatórios de Segurança",
-            "Suporte Técnico 24/7"
-        ],
-        relatedProducts: [4, 7, 8]
-    },
-    {
-        id: 11,
-        name: "Super Pack - Crocoblock Jet Plugins",
-        categories: ["Addons para Elementor", "Crocoblock", "Elementor Pro", "Page Builder", "Plugins"],
-        rating: 4.90,
-        sales: 967,
-        currentPrice: 49.99,
-        originalPrice: 60.00,
-        description: "Pack completo de plugins Crocoblock",
-        image: "crocoblock",
-        detailedDescription: "O Super Pack Crocoblock é a coleção completa dos melhores plugins para Elementor. Com ele, você pode criar sites ainda mais avançados e funcionais, incluindo sistemas de post types customizados, formulários avançados, filtros dinâmicos, sliders personalizados e muito mais. Ideal para desenvolvedores que querem expandir as capacidades do Elementor.",
-        features: [
-            "JetEngine - Post Types",
-            "JetSmartFilters",
-            "JetTabs e JetAccordion",
-            "JetWooBuilder",
-            "JetReviews",
-            "JetPopup",
-            "Integração Total Elementor",
-            "Suporte Premium"
-        ],
-        relatedProducts: [1, 5, 9]
-    },
-    {
-        id: 12,
-        name: "Yoast SEO Premium",
-        categories: ["Plugins", "SEO", "Todos os itens", "Yoast SEO"],
+        slug: "yoast-seo-premium",
+        name: "YoastSEO Premium",
+        categories: ["SEO", "Plugins", "Otimização", "Marketing"],
         rating: 4.88,
         sales: 841,
         currentPrice: 44.99,
         originalPrice: 60.00,
-        description: "O Melhor Para o Seu SEO – v25.8 + Addons",
+        description: "O Melhor Plugin de SEO para WordPress - Versão Premium",
         image: "yoast-seo",
-        detailedDescription: "O Yoast SEO Premium é a ferramenta mais completa para otimização de sites para mecanismos de busca. Com análises em tempo real, sugestões inteligentes e ferramentas avançadas de SEO, você pode aumentar significativamente o tráfego orgânico do seu site. Inclui análise de palavras-chave, otimização de conteúdo, schema markup, análise de concorrência e muito mais.",
+        detailedDescription: "O YoastSEO Premium é a ferramenta mais completa para otimização de sites para mecanismos de busca. Com análises em tempo real, sugestões inteligentes e ferramentas avançadas de SEO, você pode aumentar significativamente o tráfego orgânico do seu site. Inclui análise de palavras-chave, otimização de conteúdo, schema markup, análise de concorrência e muito mais.",
         features: [
             "Análise de Palavras-chave",
             "Otimização de Conteúdo",
@@ -272,9 +273,37 @@ const products = [
             "Redirecionamentos 301",
             "Sitemaps XML",
             "Integração Google Analytics",
-            "Suporte Técnico Premium"
+            "Suporte Técnico Premium",
+            "Relatórios Avançados",
+            "Otimização para Mobile"
         ],
-        relatedProducts: [2, 7, 8]
+        relatedProducts: [1, 3]
+    },
+    {
+        id: 3,
+        slug: "wp-rocket-premium",
+        name: "WP Rocket Premium",
+        categories: ["Performance", "Plugins", "Cache", "Velocidade"],
+        rating: 5.00,
+        sales: 1130,
+        currentPrice: 44.99,
+        originalPrice: 60.00,
+        description: "O Plugin de Cache Mais Eficiente do WordPress - Versão Premium",
+        image: "wp-rocket",
+        detailedDescription: "O WP Rocket Premium é o plugin de cache mais eficiente e fácil de usar do WordPress. Com ele, você pode aumentar significativamente a velocidade do seu site com apenas alguns cliques. Inclui cache de páginas, minificação de CSS/JS, lazy loading de imagens, CDN, otimização de banco de dados e muito mais. Resultados visíveis em minutos.",
+        features: [
+            "Cache de Páginas",
+            "Minificação CSS/JS",
+            "Lazy Loading de Imagens",
+            "CDN Integration",
+            "Otimização de Banco",
+            "Cache de Objetos",
+            "Preload de Links",
+            "Suporte Técnico 24/7",
+            "Otimização de Imagens",
+            "Compressão GZIP"
+        ],
+        relatedProducts: [1, 2]
     }
 ];
 
@@ -288,14 +317,23 @@ let currentSort = 'sales';
 const productsGrid = document.getElementById('productsGrid');
 const searchInput = document.querySelector('.search-products input');
 const categoryFilter = document.querySelector('.search-categories input');
-const priceSlider = document.querySelector('.price-slider');
-const priceValues = document.querySelector('.price-values');
+// const priceSlider = document.querySelector('.price-slider'); // Removido - não existe mais
+// const priceValues = document.querySelector('.price-values'); // Removido - não existe mais
 const sortFilter = document.querySelector('.sort-filter');
 const paginationInfo = document.querySelector('.pagination span');
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', function() {
-    // Verificar se há um produto na URL
+    console.log('🚀 DOM carregado, inicializando aplicação...');
+    console.log('📊 Total de produtos disponíveis:', products.length);
+    
+    // Primeiro, verificar se há um slug de produto na URL
+    if (checkProductSlug()) {
+        console.log('Produto carregado via slug');
+        return;
+    }
+    
+    // Verificar se há um produto na URL via parâmetro
     const urlParams = new URLSearchParams(window.location.search);
     const produtoId = urlParams.get('produto');
     
@@ -310,40 +348,63 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     } else {
         // Se não há produto na URL, mostrar a loja normalmente
+        console.log('Inicializando loja...');
         initializeApp();
         setupEventListeners();
         renderProducts();
         updatePagination();
+        console.log('Loja inicializada com', filteredProducts.length, 'produtos');
     }
 });
 
 function initializeApp() {
+    console.log('Inicializando aplicação...');
+    
     // Configurar valores do slider de preço
     updatePriceSlider();
     
     // Configurar filtros de categoria
     setupCategoryFilters();
+    
+    // IMPORTANTE: Garantir que os produtos sejam renderizados na inicialização
+    console.log('Renderizando produtos na inicialização...');
+    renderProducts();
+    updatePagination();
+    updateCounters();
+    
+    console.log('Aplicação inicializada');
 }
 
 function setupEventListeners() {
+    console.log('Configurando event listeners...');
+    
     // Busca de produtos
     if (searchInput) {
         searchInput.addEventListener('input', handleProductSearch);
+        console.log('Event listener de busca configurado');
+    } else {
+        console.error('searchInput não encontrado');
     }
     
     // Filtro de categorias
     if (categoryFilter) {
         categoryFilter.addEventListener('input', handleCategoryFilter);
+        console.log('Event listener de filtro de categoria configurado');
+    } else {
+        console.error('categoryFilter não encontrado');
     }
     
-    // Filtro de preço
-    if (priceSlider) {
-        priceSlider.addEventListener('input', handlePriceFilter);
-    }
+    // Filtro de preço - agora é gerenciado no DOMContentLoaded
+    // if (priceSlider) {
+    //     priceSlider.addEventListener('input', handlePriceFilter);
+    // }
     
     // Ordenação
     if (sortFilter) {
         sortFilter.addEventListener('click', handleSortChange);
+        console.log('Event listener de ordenação configurado');
+    } else {
+        console.error('sortFilter não encontrado');
     }
     
     // Paginação
@@ -360,89 +421,189 @@ function setupEventListeners() {
     
     if (prevPageBtn) {
         prevPageBtn.addEventListener('click', () => changePage(currentPage - 1));
+        console.log('Event listener de página anterior configurado');
+    } else {
+        console.error('prevPageBtn não encontrado');
     }
     
     if (nextPageBtn) {
         nextPageBtn.addEventListener('click', () => changePage(currentPage + 1));
+        console.log('Event listener de próxima página configurado');
+    } else {
+        console.error('nextPageBtn não encontrado');
     }
+    
+    console.log('Event listeners configurados');
 }
 
 function updatePriceSlider() {
+    console.log('Atualizando slider de preço...');
+    
     const maxPrice = Math.max(...products.map(p => p.currentPrice));
-    priceSlider.max = Math.ceil(maxPrice);
-    priceSlider.value = maxPrice;
-    
-    // Atualizar valores exibidos
     const minPrice = Math.min(...products.map(p => p.currentPrice));
-    const step = (maxPrice - minPrice) / 4;
     
-    priceValues.innerHTML = `
-        <span>R$${minPrice.toFixed(0)}</span>
-        <span>R$${(minPrice + step).toFixed(0)}</span>
-        <span>R$${(minPrice + step * 2).toFixed(0)}</span>
-        <span>R$${(minPrice + step * 3).toFixed(0)}</span>
-        <span>R$${maxPrice.toFixed(0)}</span>
-    `;
+    console.log('Preço mínimo:', minPrice, 'Preço máximo:', maxPrice);
+    
+    // Atualizar sliders
+    const priceSliderMin = document.getElementById('price-min');
+    const priceSliderMax = document.getElementById('price-max');
+    const priceInputMin = document.getElementById('price-input-min');
+    const priceInputMax = document.getElementById('price-input-max');
+    
+    console.log('Elementos encontrados:', {
+        priceSliderMin: !!priceSliderMin,
+        priceSliderMax: !!priceSliderMax,
+        priceInputMin: !!priceInputMin,
+        priceInputMax: !!priceInputMax
+    });
+    
+    if (priceSliderMin && priceSliderMax && priceInputMin && priceInputMax) {
+        priceSliderMin.min = minPrice;
+        priceSliderMin.max = maxPrice;
+        priceSliderMin.value = minPrice;
+        
+        priceSliderMax.min = minPrice;
+        priceSliderMax.max = maxPrice;
+        priceSliderMax.value = maxPrice;
+        
+        priceInputMin.min = minPrice;
+        priceInputMin.max = maxPrice;
+        priceInputMin.value = minPrice;
+        
+        priceInputMax.min = minPrice;
+        priceInputMax.max = maxPrice;
+        priceInputMax.value = maxPrice;
+        
+        console.log('Sliders de preço configurados');
+    } else {
+        console.error('Alguns elementos do slider de preço não foram encontrados');
+    }
 }
 
 function setupCategoryFilters() {
-    const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
+    console.log('Configurando filtros de categoria...');
     
-    categoryCheckboxes.forEach(checkbox => {
-        checkbox.addEventListener('change', function() {
-            const listItem = this.closest('li');
-            const categoryLabel = listItem.querySelector('.category-label');
+    // Configurar expansão/colapso dos grupos de categoria
+    const categoryHeaders = document.querySelectorAll('.category-header');
+    categoryHeaders.forEach(header => {
+        header.addEventListener('click', function(e) {
+            e.preventDefault();
+            const categoryGroup = this.closest('.category-group');
+            categoryGroup.classList.toggle('expanded');
+        });
+    });
+    
+    // Configurar links de categoria
+    const categoryLinks = document.querySelectorAll('.category-link');
+    console.log('Encontrados', categoryLinks.length, 'links de categoria');
+    
+    categoryLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const categoryData = this.getAttribute('data-category');
+            const categoryLabel = this.querySelector('.category-label');
             const category = categoryLabel.textContent;
             
-            // Se for "View all", desmarcar todas as outras categorias
-            if (category === 'View all' && this.checked) {
-                categoryCheckboxes.forEach(cb => {
-                    if (cb !== checkbox) {
-                        cb.checked = false;
-                        cb.closest('li').classList.remove('active');
-                    }
-                });
-                // Mostrar todos os produtos
-                filteredProducts = [...products];
-                currentPage = 1;
-                sortProducts();
-                renderProducts();
-                updatePagination();
-                return;
-            }
+            console.log('Categoria clicada:', category, 'Data:', categoryData);
             
-            if (this.checked) {
-                listItem.classList.add('active');
-                filterByCategory(category);
-            } else {
-                listItem.classList.remove('active');
-                filterByCategory(category);
-            }
+            // Remover classe ativa de todos os links
+            categoryLinks.forEach(l => l.classList.remove('active'));
+            
+            // Adicionar classe ativa ao link clicado
+            this.classList.add('active');
+            
+            // Filtrar produtos baseado na categoria
+            filterByCategoryData(categoryData, category);
         });
     });
 }
 
+function filterByCategoryData(categoryData, categoryName) {
+    console.log('Filtrando por categoria:', categoryData, categoryName);
+    
+    if (categoryData === 'all') {
+        filteredProducts = [...products];
+        console.log('Mostrando todos os produtos');
+    } else {
+        // Mapear categorias para filtros
+        const categoryMapping = {
+            'elementor-pro': ['Elementor Pro', 'Elementor', 'Page Builder'],
+            'elementor-addons': ['Addons para Elementor', 'Crocoblock', 'Elementor'],
+            'elementor-templates': ['Elementor', 'Templates', 'Page Builder'],
+            'seo': ['SEO', 'Yoast SEO'],
+            'performance': ['Performance', 'WP Rocket', 'Cache'],
+            'security': ['Segurança', 'Wordfence'],
+            'ecommerce': ['WooCommerce', 'E-commerce', 'Plugins Wocoomerce'],
+            'forms': ['Formulários', 'Contact Form'],
+            'social': ['Social Media', 'Redes Sociais'],
+            'advogados': ['Advogados', 'Direito', 'Jurídico'],
+            'dentistas': ['Dentistas', 'Odontologia', 'Dental'],
+            'medicos': ['Médicos', 'Saúde', 'Medical'],
+            'restaurantes': ['Restaurantes', 'Food', 'Gastronomia'],
+            'imobiliaria': ['Imobiliária', 'Real Estate', 'Imóveis'],
+            'fitness': ['Fitness', 'Academia', 'Esportes'],
+            'educacao': ['Educação', 'LMS', 'LearnDash'],
+            'ecommerce-temas': ['E-commerce', 'WooCommerce', 'Loja'],
+            'landing-pages': ['Landing Page', 'Templates'],
+            'blog-templates': ['Blog', 'Templates'],
+            'portfolio': ['Portfólio', 'Portfolio'],
+            'corporate': ['Corporativo', 'Empresa'],
+            'canva-feed': ['Canva', 'Feed', 'Instagram'],
+            'canva-stories': ['Canva', 'Stories', 'Instagram'],
+            'canva-posts': ['Canva', 'Posts', 'Social Media'],
+            'canva-banners': ['Canva', 'Banners', 'Publicidade']
+        };
+        
+        const searchTerms = categoryMapping[categoryData] || [categoryName];
+        
+        filteredProducts = products.filter(product => 
+            product.categories.some(cat => 
+                searchTerms.some(term => 
+                    cat.toLowerCase().includes(term.toLowerCase())
+                )
+            )
+        );
+        
+        console.log('Produtos filtrados:', filteredProducts.length, 'para categoria:', categoryData);
+    }
+    
+    currentPage = 1;
+    sortProducts();
+    renderProducts();
+    updatePagination();
+}
+
 function handleProductSearch(e) {
+    console.log('Buscando produtos:', e.target.value);
+    
     const searchTerm = e.target.value.toLowerCase();
     filterProducts(searchTerm);
 }
 
 function handleCategoryFilter(e) {
+    console.log('Filtrando categorias:', e.target.value);
+    
     const searchTerm = e.target.value.toLowerCase();
     filterProducts(searchTerm);
 }
 
 function handlePriceFilter(e) {
+    console.log('Filtrando por preço:', e.target.value);
+    
     const maxPrice = parseFloat(e.target.value);
     filterByPrice(maxPrice);
 }
 
 function handleSortChange() {
+    console.log('Mudando ordenação...');
+    
     // Alternar entre diferentes tipos de ordenação
     const sortOptions = ['sales', 'rating', 'price', 'name'];
     const currentIndex = sortOptions.indexOf(currentSort);
     const nextIndex = (currentIndex + 1) % sortOptions.length;
     currentSort = sortOptions[nextIndex];
+    
+    console.log('Nova ordenação:', currentSort);
     
     // Atualizar texto do filtro
     const filterLabel = document.querySelector('.filter-label');
@@ -461,6 +622,8 @@ function handleSortChange() {
 }
 
 function filterProducts(searchTerm = '') {
+    console.log('Filtrando produtos com termo:', searchTerm);
+    
     filteredProducts = products.filter(product => {
         const matchesSearch = product.name.toLowerCase().includes(searchTerm) ||
                             product.description.toLowerCase().includes(searchTerm) ||
@@ -469,6 +632,8 @@ function filterProducts(searchTerm = '') {
         return matchesSearch;
     });
     
+    console.log('Produtos filtrados:', filteredProducts.length);
+    
     currentPage = 1;
     sortProducts();
     renderProducts();
@@ -476,26 +641,19 @@ function filterProducts(searchTerm = '') {
 }
 
 function filterByCategory(category) {
-    // Obter todas as categorias selecionadas
-    const selectedCategories = Array.from(document.querySelectorAll('.category-checkbox:checked'))
-        .map(checkbox => {
-            const listItem = checkbox.closest('li');
-            const categoryLabel = listItem.querySelector('.category-label');
-            return categoryLabel.textContent;
-        });
+    console.log('Filtrando por categoria:', category);
     
-    if (selectedCategories.length === 0) {
-        // Se nenhuma categoria estiver selecionada, mostrar todos os produtos
+    // Filtrar produtos que pertencem à categoria selecionada
+    if (category === 'View all') {
         filteredProducts = [...products];
+        console.log('Mostrando todos os produtos');
     } else {
-        // Filtrar produtos que pertencem a pelo menos uma das categorias selecionadas
         filteredProducts = products.filter(product => 
             product.categories.some(cat => 
-                selectedCategories.some(selectedCat => 
-                    cat.toLowerCase().includes(selectedCat.toLowerCase())
-                )
+                cat.toLowerCase().includes(category.toLowerCase())
             )
         );
+        console.log('Produtos filtrados por categoria:', filteredProducts.length);
     }
     
     currentPage = 1;
@@ -505,7 +663,26 @@ function filterByCategory(category) {
 }
 
 function filterByPrice(maxPrice) {
+    console.log('Filtrando por preço máximo:', maxPrice);
+    
     filteredProducts = products.filter(product => product.currentPrice <= maxPrice);
+    
+    console.log('Produtos filtrados por preço:', filteredProducts.length);
+    
+    currentPage = 1;
+    sortProducts();
+    renderProducts();
+    updatePagination();
+}
+
+function filterByPriceRange(minPrice, maxPrice) {
+    console.log('Filtrando por faixa de preço:', minPrice, '-', maxPrice);
+    
+    filteredProducts = products.filter(product => 
+        product.currentPrice >= minPrice && product.currentPrice <= maxPrice
+    );
+    
+    console.log('Produtos filtrados por faixa de preço:', filteredProducts.length);
     
     currentPage = 1;
     sortProducts();
@@ -514,6 +691,8 @@ function filterByPrice(maxPrice) {
 }
 
 function sortProducts() {
+    console.log('Ordenando produtos por:', currentSort);
+    
     filteredProducts.sort((a, b) => {
         switch (currentSort) {
             case 'sales':
@@ -528,16 +707,30 @@ function sortProducts() {
                 return 0;
         }
     });
+    
+    console.log('Produtos ordenados');
 }
 
 function renderProducts() {
-    if (!productsGrid) return;
+    console.log('🎨 Renderizando produtos...', filteredProducts.length, 'produtos filtrados');
+    console.log('🔍 productsGrid encontrado:', !!productsGrid);
+    
+    if (!productsGrid) {
+        console.error('❌ productsGrid não encontrado!');
+        return;
+    }
     
     const startIndex = (currentPage - 1) * productsPerPage;
     const endIndex = startIndex + productsPerPage;
     const productsToShow = filteredProducts.slice(startIndex, endIndex);
     
-    productsGrid.innerHTML = productsToShow.map(product => createProductCard(product)).join('');
+    console.log('Mostrando produtos', startIndex, 'até', endIndex, 'de', filteredProducts.length);
+    
+    const htmlContent = productsToShow.map(product => createProductCard(product)).join('');
+    console.log('📝 HTML gerado:', htmlContent.length, 'caracteres');
+    console.log('🖼️ Produtos a renderizar:', productsToShow.length);
+    
+    productsGrid.innerHTML = htmlContent;
     
     // Adicionar eventos de clique nos produtos
     productsGrid.querySelectorAll('.product-card').forEach((card, index) => {
@@ -549,6 +742,8 @@ function renderProducts() {
 }
 
 function createProductCard(product) {
+    console.log('Criando card para produto:', product.name);
+    
     const discount = product.originalPrice ? 
         Math.round(((product.originalPrice - product.currentPrice) / product.originalPrice) * 100) : 0;
     
@@ -576,6 +771,8 @@ function createProductCard(product) {
 }
 
 function getProductImage(product) {
+    console.log('Obtendo imagem para produto:', product.name, 'tipo:', product.image);
+    
     const imageMap = {
         'elementor': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=200&fit=crop&crop=center',
         'yoast': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&crop=center',
@@ -588,7 +785,12 @@ function getProductImage(product) {
         'envato': 'https://images.unsplash.com/photo-1547658719-da2b51169166?w=400&h=200&fit=crop&crop=center',
         'wordfence': 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&h=200&fit=crop&crop=center',
         'crocoblock': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=200&fit=crop&crop=center',
-        'yoast-seo': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&crop=center'
+        'yoast-seo': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop&crop=center',
+        'advogado': 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&h=200&fit=crop&crop=center',
+        'dentista': 'https://images.unsplash.com/photo-1606811841689-23dfddceeee3?w=400&h=200&fit=crop&crop=center',
+        'canva-feed': 'https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=400&h=200&fit=crop&crop=center',
+        'canva-stories': 'https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=400&h=200&fit=crop&crop=center',
+        'landing': 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=200&fit=crop&crop=center'
     };
     
     const imageUrl = imageMap[product.image];
@@ -608,6 +810,8 @@ function getProductImage(product) {
 }
 
 function generateStars(rating) {
+    console.log('Gerando estrelas para rating:', rating);
+    
     const fullStars = Math.floor(rating);
     const hasHalfStar = rating % 1 >= 0.5;
     const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
@@ -627,22 +831,25 @@ function generateStars(rating) {
 }
 
 function navigateToProduct(product) {
-    // Atualizar URL sem recarregar a página
-    window.history.pushState({productId: product.id}, '', `?produto=${product.id}`);
+    console.log('Navegando para produto:', product.name);
     
-    // Carregar produto dinamicamente
-    loadProductDynamically(product);
-    
-    // Mostrar botão voltar
-    const backButton = document.querySelector('.back-to-shop');
-    if (backButton) backButton.style.display = 'block';
+    // Redirecionar para a página de produto usando o slug
+    const slug = product.slug || generateSlug(product.name);
+    window.location.href = `https://localhost/breviares/ebooks/paginas-vendas/loja/${slug}`;
 }
 
 // Função para carregar produto dinamicamente
 function loadProductDynamically(product) {
+    console.log('Carregando produto dinamicamente:', product.name);
+    
     // Esconder grid de produtos
     const contentWrapper = document.querySelector('.content-wrapper');
     const productContent = document.querySelector('.product-content');
+    
+    console.log('Elementos encontrados:', {
+        contentWrapper: !!contentWrapper,
+        productContent: !!productContent
+    });
     
     if (contentWrapper) contentWrapper.style.display = 'none';
     
@@ -661,8 +868,13 @@ function loadProductDynamically(product) {
 
 // Função para atualizar a página do produto
 function updateProductPage(product) {
+    console.log('Atualizando página do produto:', product.name);
+    
     const productContent = document.querySelector('.product-content');
-    if (!productContent) return;
+    if (!productContent) {
+        console.error('productContent não encontrado');
+        return;
+    }
     
     productContent.innerHTML = `
         <div class="product-visual">
@@ -844,8 +1056,8 @@ function getRelatedProducts(product) {
 
 // Função para configurar abas do produto
 function setupProductTabs() {
-    const tabButtons = document.querySelectorAll('.tab-button');
-    const tabContents = document.querySelectorAll('.tab-content');
+    const tabButtons = document.querySelectorAll('.product-tabs__button');
+    const tabContents = document.querySelectorAll('.product-tabs__content');
     
     tabButtons.forEach(button => {
         button.addEventListener('click', () => {
@@ -857,34 +1069,41 @@ function setupProductTabs() {
 
 // Função para trocar abas do produto
 function switchProductTab(tabName) {
-    const tabButtons = document.querySelectorAll('.tab-button');
-    const tabContents = document.querySelectorAll('.tab-content');
+    const tabButtons = document.querySelectorAll('.product-tabs__button');
+    const tabContents = document.querySelectorAll('.product-tabs__content');
     
     // Remover classe ativa de todas as abas
-    tabButtons.forEach(btn => btn.classList.remove('active'));
-    tabContents.forEach(content => content.classList.remove('active'));
+    tabButtons.forEach(btn => btn.classList.remove('product-tabs__button--active'));
+    tabContents.forEach(content => content.classList.remove('product-tabs__content--active'));
     
     // Adicionar classe ativa na aba selecionada
     const activeButton = document.querySelector(`[data-tab="${tabName}"]`);
     const activeContent = document.getElementById(tabName);
     
-    if (activeButton) activeButton.classList.add('active');
-    if (activeContent) activeContent.classList.add('active');
+    if (activeButton) activeButton.classList.add('product-tabs__button--active');
+    if (activeContent) activeContent.classList.add('product-tabs__content--active');
 }
 
 // Função para atualizar breadcrumb
 function updateBreadcrumb(product) {
+    console.log('Atualizando breadcrumb para produto:', product.name);
+    
     const breadcrumb = document.querySelector('.breadcrumb');
     if (breadcrumb) {
         breadcrumb.innerHTML = `
             <i class="fas fa-home"></i>
             <span>Início > ${product.categories[0]} > ${product.name}</span>
         `;
+        console.log('Breadcrumb atualizado');
+    } else {
+        console.error('breadcrumb não encontrado');
     }
 }
 
 // Função para voltar à loja
 function backToShop() {
+    console.log('Voltando para a loja...');
+    
     // Restaurar URL
     window.history.pushState({}, '', window.location.pathname);
     
@@ -892,6 +1111,12 @@ function backToShop() {
     const productContent = document.querySelector('.product-content');
     const contentWrapper = document.querySelector('.content-wrapper');
     const backButton = document.querySelector('.back-to-shop');
+    
+    console.log('Elementos encontrados:', {
+        productContent: !!productContent,
+        contentWrapper: !!contentWrapper,
+        backButton: !!backButton
+    });
     
     if (productContent) productContent.style.display = 'none';
     if (contentWrapper) contentWrapper.style.display = 'grid';
@@ -908,6 +1133,12 @@ function backToShop() {
             <span>Início > Loja</span>
         `;
     }
+    
+    // IMPORTANTE: Re-renderizar os produtos quando voltar para a loja
+    console.log('Re-renderizando produtos ao voltar para a loja...');
+    renderProducts();
+    updatePagination();
+    updateCounters();
 }
 
 // Função para gerar nome aleatório de cliente
@@ -940,19 +1171,35 @@ window.addEventListener('popstate', function(event) {
 
 // Verificar URL na inicialização para casos de refresh direto
 function checkUrlOnLoad() {
+    console.log('Verificando URL na inicialização...');
+    
     const urlParams = new URLSearchParams(window.location.search);
     const produtoId = urlParams.get('produto');
+    
+    console.log('Produto ID na URL:', produtoId);
     
     if (produtoId) {
         const product = products.find(p => p.id == produtoId);
         if (product) {
+            console.log('Produto encontrado na URL:', product.name);
             // Aguardar um pouco para garantir que o DOM está carregado
             setTimeout(() => {
                 loadProductDynamically(product);
                 const backButton = document.querySelector('.back-to-shop');
                 if (backButton) backButton.style.display = 'block';
             }, 100);
+        } else {
+            console.error('Produto não encontrado na URL:', produtoId);
         }
+    } else {
+        console.log('Nenhum produto na URL, carregando loja normal');
+        // IMPORTANTE: Garantir que os produtos sejam renderizados quando não há produto na URL
+        setTimeout(() => {
+            console.log('Renderizando produtos na inicialização...');
+            renderProducts();
+            updatePagination();
+            updateCounters();
+        }, 100);
     }
 }
 
@@ -960,30 +1207,47 @@ function checkUrlOnLoad() {
 checkUrlOnLoad();
 
 function changePage(page) {
-    const maxPages = Math.ceil(filteredProducts.length / productsPerPage);
+    console.log('Mudando para página:', page);
     
-    if (page < 1 || page > maxPages) return;
+    const maxPages = Math.ceil(filteredProducts.length / productsPerPage);
+    console.log('Páginas disponíveis:', maxPages);
+    
+    if (page < 1 || page > maxPages) {
+        console.log('Página inválida, não mudando');
+        return;
+    }
     
     currentPage = page;
     renderProducts();
     updatePagination();
     
     // Scroll para o topo da área de produtos
+    if (productsGrid) {
     productsGrid.scrollIntoView({ behavior: 'smooth' });
+    }
 }
 
 function updatePagination() {
+    console.log('Atualizando paginação...');
+    
     const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
+    console.log('Total de páginas:', totalPages, 'Página atual:', currentPage);
     
     // Atualizar informação da página atual
     if (paginationInfo) {
         paginationInfo.textContent = `Páginas ${currentPage}/${totalPages}`;
+        console.log('Informação de paginação atualizada');
+    } else {
+        console.error('paginationInfo não encontrado');
     }
     
     // Atualizar números das páginas
     const pageNumbers = document.querySelector('.page-numbers');
     if (pageNumbers) {
         pageNumbers.innerHTML = generatePageNumbers(currentPage, totalPages);
+        console.log('Números de página atualizados');
+    } else {
+        console.error('pageNumbers não encontrado');
     }
     
     // Atualizar estado dos botões de navegação
@@ -993,15 +1257,23 @@ function updatePagination() {
     if (prevBtn) {
         prevBtn.disabled = currentPage === 1;
         prevBtn.style.opacity = currentPage === 1 ? '0.5' : '1';
+        console.log('Botão anterior atualizado');
+    } else {
+        console.error('prevBtn não encontrado');
     }
     
     if (nextBtn) {
         nextBtn.disabled = currentPage === totalPages;
         nextBtn.style.opacity = currentPage === totalPages ? '0.5' : '1';
+        console.log('Botão próximo atualizado');
+    } else {
+        console.error('nextBtn não encontrado');
     }
 }
 
 function generatePageNumbers(current, total) {
+    console.log('Gerando números de página:', current, 'de', total);
+    
     let pages = '';
     
     if (total <= 7) {
@@ -1034,14 +1306,19 @@ function generatePageNumbers(current, total) {
         }
     }
     
+    console.log('Números de página gerados:', pages);
     return pages;
 }
 
 function handlePagination(element) {
+    console.log('Manipulando paginação, elemento:', element);
+    
     if (element.classList.contains('next-page')) {
+        console.log('Próxima página clicada');
         changePage(currentPage + 1);
     } else if (element.classList.contains('page-numbers')) {
         const page = parseInt(element.textContent);
+        console.log('Número de página clicado:', page);
         if (!isNaN(page)) {
             changePage(page);
         }
@@ -1050,9 +1327,17 @@ function handlePagination(element) {
 
 // Função para atualizar contadores
 function updateCounters() {
+    console.log('Atualizando contadores...');
+    
     const favoritesCount = document.querySelector('.favorites .badge');
     const cartCount = document.querySelector('.cart .badge');
     const cartPrice = document.querySelector('.cart .price');
+    
+    console.log('Elementos encontrados:', {
+        favoritesCount: !!favoritesCount,
+        cartCount: !!cartCount,
+        cartPrice: !!cartPrice
+    });
     
     // Simular dados do carrinho (em uma aplicação real, viria do localStorage ou backend)
     const cartItems = JSON.parse(localStorage.getItem('cartItems') || '[]');
@@ -1060,22 +1345,30 @@ function updateCounters() {
     
     if (favoritesCount) {
         favoritesCount.textContent = favorites.length;
+        console.log('Contador de favoritos atualizado:', favorites.length);
     }
     
     if (cartCount) {
         cartCount.textContent = cartItems.length;
+        console.log('Contador de carrinho atualizado:', cartItems.length);
     }
     
     if (cartPrice) {
         const total = cartItems.reduce((sum, item) => sum + item.price, 0);
         cartPrice.textContent = `R$${total.toFixed(2).replace('.', ',')}`;
+        console.log('Preço total do carrinho atualizado:', total);
     }
 }
 
 // Função para adicionar ao carrinho
 function addToCart(productId) {
+    console.log('Adicionando produto ao carrinho:', productId);
+    
     const product = products.find(p => p.id === productId);
-    if (!product) return;
+    if (!product) {
+        console.error('Produto não encontrado:', productId);
+        return;
+    }
     
     let cartItems = JSON.parse(localStorage.getItem('cartItems') || '[]');
     
@@ -1084,6 +1377,7 @@ function addToCart(productId) {
     
     if (existingItem) {
         existingItem.quantity += 1;
+        console.log('Quantidade do produto aumentada');
     } else {
         cartItems.push({
             id: product.id,
@@ -1091,6 +1385,7 @@ function addToCart(productId) {
             price: product.currentPrice,
             quantity: 1
         });
+        console.log('Produto adicionado ao carrinho');
     }
     
     localStorage.setItem('cartItems', JSON.stringify(cartItems));
@@ -1102,13 +1397,17 @@ function addToCart(productId) {
 
 // Função para adicionar aos favoritos
 function addToFavorites(productId) {
+    console.log('Adicionando produto aos favoritos:', productId);
+    
     let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
     
     if (favorites.includes(productId)) {
         favorites = favorites.filter(id => id !== productId);
+        console.log('Produto removido dos favoritos');
         showNotification('Produto removido dos favoritos!', 'info');
     } else {
         favorites.push(productId);
+        console.log('Produto adicionado aos favoritos');
         showNotification('Produto adicionado aos favoritos!', 'success');
     }
     
@@ -1118,6 +1417,8 @@ function addToFavorites(productId) {
 
 // Função para mostrar notificações
 function showNotification(message, type = 'info') {
+    console.log('Mostrando notificação:', message, 'tipo:', type);
+    
     const notification = document.createElement('div');
     notification.className = `notification notification-${type}`;
     notification.textContent = message;
@@ -1175,62 +1476,53 @@ window.productUtils = {
 
 // Funcionalidade do slider de preço
 document.addEventListener('DOMContentLoaded', function() {
-    const priceSlider = document.getElementById('price-range');
-    const currentPriceDisplay = document.getElementById('current-price');
+    const priceSliderMin = document.getElementById('price-min');
+    const priceSliderMax = document.getElementById('price-max');
+    const priceInputMin = document.getElementById('price-input-min');
+    const priceInputMax = document.getElementById('price-input-max');
     
-    if (priceSlider && currentPriceDisplay) {
-        // Atualizar preço em tempo real
-        priceSlider.addEventListener('input', function() {
-            const value = this.value;
-            currentPriceDisplay.textContent = value;
-            
-            // Formatar preço em reais
-            const formattedPrice = new Intl.NumberFormat('pt-BR', {
-                style: 'currency',
-                currency: 'BRL'
-            }).format(value);
-            
-            currentPriceDisplay.textContent = formattedPrice.replace('R$', '').trim();
+    if (priceSliderMin && priceSliderMax && priceInputMin && priceInputMax) {
+        // Atualizar inputs quando sliders mudarem
+        priceSliderMin.addEventListener('input', function() {
+            priceInputMin.value = this.value;
+            filterByPriceRange(parseInt(this.value), parseInt(priceSliderMax.value));
         });
         
-        // Inicializar com o valor padrão
-        const initialValue = priceSlider.value;
-        currentPriceDisplay.textContent = initialValue;
+        priceSliderMax.addEventListener('input', function() {
+            priceInputMax.value = this.value;
+            filterByPriceRange(parseInt(priceSliderMin.value), parseInt(this.value));
+        });
+        
+        // Atualizar sliders quando inputs mudarem
+        priceInputMin.addEventListener('input', function() {
+            priceSliderMin.value = this.value;
+            filterByPriceRange(parseInt(this.value), parseInt(priceSliderMax.value));
+        });
+        
+        priceInputMax.addEventListener('input', function() {
+            priceSliderMax.value = this.value;
+            filterByPriceRange(parseInt(priceSliderMin.value), parseInt(this.value));
+        });
     }
     
-    // Funcionalidade dos checkboxes de categoria
-    const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
+    // Funcionalidade dos links de categoria
+    const categoryLinks = document.querySelectorAll('.category-link');
     
-    categoryCheckboxes.forEach(checkbox => {
-        checkbox.addEventListener('change', function() {
-            const listItem = this.closest('li');
-            const categoryLabel = listItem.querySelector('.category-label');
+    categoryLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const categoryData = this.getAttribute('data-category');
+            const categoryLabel = this.querySelector('.category-label');
             const category = categoryLabel.textContent;
             
-            // Se for "View all", desmarcar todas as outras categorias
-            if (category === 'View all' && this.checked) {
-                categoryCheckboxes.forEach(cb => {
-                    if (cb !== checkbox) {
-                        cb.checked = false;
-                        cb.closest('li').classList.remove('active');
-                    }
-                });
-                // Mostrar todos os produtos
-                filteredProducts = [...products];
-                currentPage = 1;
-                sortProducts();
-                renderProducts();
-                updatePagination();
-                return;
-            }
+            // Remover classe ativa de todos os links
+            categoryLinks.forEach(l => l.classList.remove('active'));
             
-            if (this.checked) {
-                listItem.classList.add('active');
-                filterByCategory(category);
-            } else {
-                listItem.classList.remove('active');
-                filterByCategory(category);
-            }
+            // Adicionar classe ativa ao link clicado
+            this.classList.add('active');
+            
+            // Filtrar produtos usando a nova função
+            filterByCategoryData(categoryData, category);
         });
     });
     
@@ -1239,13 +1531,13 @@ document.addEventListener('DOMContentLoaded', function() {
     clearFiltersBtn.textContent = 'Limpar Filtros';
     clearFiltersBtn.className = 'clear-filters-btn';
     clearFiltersBtn.style.cssText = `
-        background: var(--primary-color);
+        background: var(--primary-600);
         color: white;
         border: none;
         padding: 10px 20px;
         border-radius: 8px;
         cursor: pointer;
-        font-family: 'Roboto', sans-serif;
+        font-family: var(--font-secondary);
         font-weight: 500;
         margin-top: 20px;
         width: 100%;
@@ -1253,18 +1545,40 @@ document.addEventListener('DOMContentLoaded', function() {
     `;
     
     clearFiltersBtn.addEventListener('click', function() {
-        // Desmarcar todos os checkboxes
-        categoryCheckboxes.forEach(cb => {
-            cb.checked = false;
-            cb.closest('li').classList.remove('active');
+        // Remover classe ativa de todos os links de categoria
+        categoryLinks.forEach(link => {
+            link.classList.remove('active');
         });
         
-        // Resetar slider de preço
-        if (priceSlider) {
-            priceSlider.value = priceSlider.max;
-            if (currentPriceDisplay) {
-                currentPriceDisplay.textContent = priceSlider.max;
-            }
+        // Colapsar todos os grupos de categoria
+        const categoryGroups = document.querySelectorAll('.category-group');
+        categoryGroups.forEach(group => {
+            group.classList.remove('expanded');
+        });
+        
+        // Ativar "Ver todos" por padrão
+        const viewAllLink = document.querySelector('[data-category="all"]');
+        if (viewAllLink) {
+            viewAllLink.classList.add('active');
+        }
+        
+        // Resetar sliders de preço
+        const priceSliderMin = document.getElementById('price-min');
+        const priceSliderMax = document.getElementById('price-max');
+        const priceInputMin = document.getElementById('price-input-min');
+        const priceInputMax = document.getElementById('price-input-max');
+        
+        if (priceSliderMin && priceSliderMax && priceInputMin && priceInputMax) {
+            priceSliderMin.value = 9;
+            priceSliderMax.value = 800;
+            priceInputMin.value = 9;
+            priceInputMax.value = 800;
+        }
+        
+        // Limpar campo de busca
+        const searchInput = document.querySelector('.search-products input');
+        if (searchInput) {
+            searchInput.value = '';
         }
         
         // Mostrar todos os produtos
@@ -1280,4 +1594,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (sidebar) {
         sidebar.appendChild(clearFiltersBtn);
     }
+    
+    // Verificar se há parâmetro produto na URL
+    checkProductParameter();
 });

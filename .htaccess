@@ -1,0 +1,37 @@
+RewriteEngine On
+
+# Redirecionar HTTP para HTTPS
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Headers para evitar cache em desenvolvimento
+<IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+</IfModule>
+
+# Permitir acesso direto aos arquivos CSS, JS e imagens
+RewriteCond %{REQUEST_URI} \.(css|js|png|jpg|jpeg|gif|ico|svg)$ [NC]
+RewriteRule ^ - [L]
+
+# Página principal - redirecionar para index.html
+RewriteRule ^$ index.html [L]
+
+# Página de produto sem extensão (compatibilidade)
+RewriteRule ^produto/?$ produto.html [L]
+
+# Redirecionar URLs com .html para URLs sem extensão (301 redirect)
+RewriteCond %{THE_REQUEST} \s/breviares/ebooks/paginas-vendas/loja/([^.]+)\.html[\s?] [NC]
+RewriteRule ^ /breviares/ebooks/paginas-vendas/loja/%1? [R=301,L]
+
+# Slugs de produtos - redirecionar para index.html com parâmetro
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([a-z0-9-]+)/?$ index.html?slug=$1 [L,QSA]
+
+# Remover extensão .html das URLs (apenas se o arquivo existir)
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([^\.]+)/?$ $1.html [NC,L]

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Acesso - Loja</title>
+</head>
+<body>
+    <h1>Teste de Acesso</h1>
+    <p>Se você está vendo esta página, o servidor está funcionando corretamente.</p>
+    <p>URL atual: <span id="current-url"></span></p>
+    <p><a href="index.html">Ir para a loja</a></p>
+    
+    <script>
+        document.getElementById('current-url').textContent = window.location.href;
+    </script>
+</body>
+</html>

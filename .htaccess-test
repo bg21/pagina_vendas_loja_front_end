@@ -1,0 +1,6 @@
+# Arquivo de teste para verificar se o .htaccess está sendo processado
+# Se você conseguir acessar este arquivo, significa que o .htaccess não está funcionando
+# Este arquivo deve retornar erro 403 ou 404 se o .htaccess estiver funcionando
+
+RewriteEngine On
+RewriteRule ^test-htaccess$ test-htaccess.html [L]

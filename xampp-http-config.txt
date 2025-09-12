@@ -1,0 +1,24 @@
+# CONFIGURAÇÃO PARA DESABILITAR HTTPS NO XAMPP
+# ================================================
+
+# 1. ABRIR O XAMPP CONTROL PANEL
+# 2. CLICAR EM "CONFIG" AO LADO DO APACHE
+# 3. SELECIONAR "Apache (httpd.conf)"
+# 4. PROCURAR POR ESTAS LINHAS E COMENTAR:
+
+# Comentar esta linha (adicionar # no início):
+# LoadModule ssl_module modules/mod_ssl.so
+
+# Comentar esta linha (adicionar # no início):
+# Include conf/extra/httpd-ssl.conf
+
+# 5. SALVAR O ARQUIVO
+# 6. REINICIAR O APACHE NO XAMPP
+
+# ALTERNATIVAMENTE, VOCÊ PODE:
+# - Usar HTTPS: https://localhost/breviares/ebooks/paginas-vendas/loja/
+# - Ou configurar o XAMPP para aceitar HTTP
+
+# VERIFICAÇÃO:
+# Após reiniciar, teste:
+# http://localhost/breviares/ebooks/paginas-vendas/loja/

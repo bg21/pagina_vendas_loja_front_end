@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste .htaccess</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .test { background: #f0f0f0; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Teste do .htaccess</h1>
+    
+    <div class="test info">
+        <h3>URLs para testar:</h3>
+        <ul>
+            <li><a href="/breviares/ebooks/paginas-vendas/loja/" target="_blank">http://localhost/breviares/ebooks/paginas-vendas/loja/</a></li>
+            <li><a href="/breviares/ebooks/paginas-vendas/loja" target="_blank">http://localhost/breviares/ebooks/paginas-vendas/loja</a></li>
+            <li><a href="/breviares/ebooks/paginas-vendas/loja/produto" target="_blank">http://localhost/breviares/ebooks/paginas-vendas/loja/produto</a></li>
+            <li><a href="/breviares/ebooks/paginas-vendas/loja/test.html" target="_blank">http://localhost/breviares/ebooks/paginas-vendas/loja/test.html</a></li>
+        </ul>
+    </div>
+    
+    <div class="test">
+        <h3>Informações da URL atual:</h3>
+        <p><strong>URL completa:</strong> <span id="full-url"></span></p>
+        <p><strong>Pathname:</strong> <span id="pathname"></span></p>
+        <p><strong>Search:</strong> <span id="search"></span></p>
+        <p><strong>Hash:</strong> <span id="hash"></span></p>
+    </div>
+    
+    <div class="test">
+        <h3>Status do .htaccess:</h3>
+        <p id="htaccess-status">Verificando...</p>
+    </div>
+    
+    <div class="test">
+        <h3>Teste de redirecionamento:</h3>
+        <button onclick="testRedirect()">Testar Redirecionamento</button>
+        <div id="redirect-result"></div>
+    </div>
+
+    <script>
+        // Mostrar informações da URL
+        document.getElementById('full-url').textContent = window.location.href;
+        document.getElementById('pathname').textContent = window.location.pathname;
+        document.getElementById('search').textContent = window.location.search || '(vazio)';
+        document.getElementById('hash').textContent = window.location.hash || '(vazio)';
+        
+        // Verificar se o .htaccess está funcionando
+        function checkHtaccess() {
+            const status = document.getElementById('htaccess-status');
+            const currentPath = window.location.pathname;
+            
+            if (currentPath.endsWith('/breviares/ebooks/paginas-vendas/loja/') || 
+                currentPath.endsWith('/breviares/ebooks/paginas-vendas/loja')) {
+                status.innerHTML = '<span class="success">✅ .htaccess funcionando! URL sem index.html está sendo redirecionada corretamente.</span>';
+            } else if (currentPath.endsWith('/breviares/ebooks/paginas-vendas/loja/index.html')) {
+                status.innerHTML = '<span class="error">❌ .htaccess não está funcionando. Acessando index.html diretamente.</span>';
+            } else {
+                status.innerHTML = '<span class="info">ℹ️ Testando de outro local.</span>';
+            }
+        }
+        
+        // Testar redirecionamento
+        function testRedirect() {
+            const result = document.getElementById('redirect-result');
+            result.innerHTML = '<p>Testando redirecionamento...</p>';
+            
+            // Simular teste de redirecionamento
+            fetch(window.location.origin + '/breviares/ebooks/paginas-vendas/loja/')
+                .then(response => {
+                    if (response.ok) {
+                        result.innerHTML = '<p class="success">✅ Redirecionamento funcionando! Status: ' + response.status + '</p>';
+                    } else {
+                        result.innerHTML = '<p class="error">❌ Erro no redirecionamento. Status: ' + response.status + '</p>';
+                    }
+                })
+                .catch(error => {
+                    result.innerHTML = '<p class="error">❌ Erro na requisição: ' + error.message + '</p>';
+                });
+        }
+        
+        // Executar verificação
+        checkHtaccess();
+        
+        // Log para debug
+        console.log('🔍 Debug .htaccess:');
+        console.log('URL atual:', window.location.href);
+        console.log('Pathname:', window.location.pathname);
+        console.log('Origin:', window.location.origin);
+    </script>
+</body>
+</html>
